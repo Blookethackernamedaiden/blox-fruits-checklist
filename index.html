@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111318">
+<title>Blox Fruits Completion Tracker</title>
+<style>
+:root{--bg:#0b0d12;--panel:#141821;--panel2:#1b2230;--line:#293244;--text:#f3f5f8;--muted:#9ba7b8;--red:#e13b4f;--green:#42c58a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1a2030 0,#0b0d12 48%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:30px 18px 22px;max-width:1100px;margin:auto}h1{font-size:clamp(27px,6vw,42px);line-height:1.1;margin:0 0 8px;letter-spacing:-1px}.accent{color:var(--red)}header p{color:var(--muted);margin:0;max-width:680px}
+main{max-width:1100px;margin:auto;padding:0 16px 50px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 18px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px}.stat{padding:14px}.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:12px}
+.progress-wrap{height:9px;background:#252d3b;border-radius:20px;overflow:hidden;margin-top:12px}.progress{height:100%;width:0;background:linear-gradient(90deg,var(--red),#ff7a65);transition:width .2s}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}.toolbar input,.toolbar select,.addrow input{background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 12px;font:inherit}.toolbar input{flex:1;min-width:180px}
+button{background:var(--red);color:white;border:0;border-radius:10px;padding:10px 13px;font-weight:700;font:inherit;cursor:pointer}button.secondary{background:var(--panel2);border:1px solid var(--line)}button:active{transform:scale(.98)}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:14px}.nav{padding:10px;align-self:start;position:sticky;top:10px}.nav button{display:block;width:100%;text-align:left;background:transparent;color:var(--muted);margin:2px 0;padding:10px}.nav button.active{background:#30202a;color:#fff;border:1px solid #6b303d}.nav small{float:right;color:#b9c2cf}
+.content{padding:17px}.sectionhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.sectionhead h2{margin:0;font-size:23px}.sectionhead p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.itemgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;margin-top:16px}.item{display:flex;align-items:flex-start;gap:9px;padding:11px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;min-height:54px}.item input{accent-color:var(--green);width:17px;height:17px;margin:2px 0 0;flex-shrink:0}.item label{flex:1;cursor:pointer;overflow-wrap:anywhere}.item.done label{text-decoration:line-through;color:#8793a5}.tag{font-size:10px;color:#d4aab0;border:1px solid #63313a;border-radius:20px;padding:1px 6px;margin-left:4px}
+.addrow{display:flex;gap:8px;margin-top:16px}.addrow input{flex:1;min-width:0}.empty{color:var(--muted);padding:25px 5px;text-align:center}.foot{color:var(--muted);font-size:12px;margin-top:18px}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.nav button{font-size:13px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:20px}.content{padding:13px}}
+</style>
+</head>
+<body>
+<header>
+<h1>BLOX FRUITS <span class="accent">DEX</span></h1>
+<p>Your personal completion tracker. Tick off collections, search items, add your own entries, and track your overall progress. Your checklist saves automatically on this device.</p>
+</header>
+<main>
+<div class="stats">
+ <div class="stat"><b id="ownedCount">0</b><span>COMPLETED ITEMS</span></div>
+ <div class="stat"><b id="totalCount">0</b><span>TRACKED ITEMS</span></div>
+ <div class="stat"><b id="percent">0%</b><span>COMPLETION</span></div>
+</div>
+<div class="progress-wrap"><div class="progress" id="overallBar"></div></div>
+<div class="toolbar">
+ <input id="search" type="search" placeholder="Search this collection..." aria-label="Search items">
+ <select id="filter"><option value="all">All items</option><option value="todo">Not completed</option><option value="done">Completed</option></select>
+ <button class="secondary" id="reset">Reset checks</button>
+</div>
+<div class="layout">
+ <nav class="nav panel" id="nav"></nav>
+ <section class="content panel">
+  <div class="sectionhead"><div><h2 id="categoryTitle">Fruits</h2><p id="categoryDesc"></p></div><div id="categoryProgress" class="tag">0 / 0</div></div>
+  <div class="progress-wrap"><div class="progress" id="categoryBar"></div></div>
+  <div class="itemgrid" id="items"></div>
+  <form class="addrow" id="addForm"><input id="newItem" maxlength="70" placeholder="Add a custom item..." aria-label="New item"><button type="submit">Add item</button></form>
+  <p class="foot">Progress is stored in this browser using local storage. On GitHub Pages, each device/browser has its own saved checklist. This is a fan-made tracker and is not affiliated with Roblox or Gamer Robot Inc.</p>
+ </section>
+</div>
+</main>
+<script>
+const starter = {
+"Fruits": {
+desc:"Current fruit roster (42 entries, including Magnet).",
+items:["Rocket","Spin","Blade","Spring","Bomb","Smoke","Spike","Flame","Ice","Sand","Dark","Eagle","Diamond","Light","Rubber","Ghost","Magma","Quake","Buddha","Love","Creation","Spider","Sound","Phoenix","Portal","Lightning","Pain","Blizzard","Gravity","Mammoth","T-Rex","Dough","Shadow","Venom","Gas","Spirit","Tiger","Yeti","Magnet","Kitsune","Control","Dragon"]
+},
+"Accessories": {
+desc:"Wearable accessories. Some event items may be limited or unavailable.",
+items:["50b Party Hat","Celestial Helmet","Coral Crown","Coven Witch Hat","Cracked Egg Helmet","Cupid's Top Hat","Dark Coat","Divine Cloak","Easter Bunny Cape","Frosty Helmet","Holiday Cloak","Leviathan Shield","Oni Helmet","Party Hat","Peppermint Helmet","Pumpkin Mask","Red Ribbon","Romantic Bouquet","Royal Nimbus","Sanguine Cloak","Shark Cape","Cupid's Coat","Dino Hood","Feathered Visage","Heart Shades","Holy Crown","Kitsune Mask","Kitsune Ribbon","Leviathan Crown","Musketeer Hat","Pale Scarf","Shark Tooth Necklace","Swan Glasses","Swordsman Hat","T-Rex Skull","Terror Jaw","Tomoe Ring","Top Hat","Usoap's Hat","Valkyrie Helm","Warrior Helmet","Zebra Cap","Bandanna (Black)","Bandanna (Green)","Bandanna (Red)","Bear Ears","Black Cape","Black Spikey Coat","Blue Spikey Coat","Choppa","Coat","Cool Shades","Dojo Belt (Black)","Elf Hat","Ghoul Mask","Golden Sunhat","Hunter Cape (Black)","Hunter Cape (Green)","Hunter Cape (Red)","Jaw Shield","Lei","Marine Cap","Pilot Helmet","Pretty Helmet","Red Spikey Coat","Santa Hat","Dojo Belt (Blue)","Dojo Belt (Green)","Dojo Belt (Orange)","Dojo Belt (Purple)","Dojo Belt (Red)","Dojo Belt (White)","Dojo Belt (Yellow)","Headband (Black)","Pink Coat","Headband (Blue)","Headband (Green)","Headband (Orange)","Headband (Purple)","Headband (Red)","Headband (White)","Headband (Yellow)"]
+},
+"Fighting Styles": {
+desc:"Combat styles and advanced styles to learn/master.",
+items:["Combat","Dark Step","Electric","Water Kung Fu","Dragon Breath","Superhuman","Death Step","Sharkman Karate","Electric Claw","Dragon Talon","Godhuman","Sanguine Art"]
+},
+"Races": {
+desc:"Race collection and progression.",
+items:["Human","Rabbit","Shark","Angel","Ghoul","Cyborg"]
+},
+"Materials": {
+desc:"Add materials as you discover or collect them. Starter entries are common crafting and upgrade materials.",
+items:["Scrap Metal","Leather","Angel Wings","Magma Ore","Fish Tail","Vampire Fang","Mystic Droplet","Radioactive Material","Ectoplasm","Demonic Wisp","Conjured Cocoa","Dragon Scale","Gunpowder","Mini Tusk","Bones","Mirror Fractal","Dark Fragment","Alucard Fragment","Yeti Fur","Fool's Gold","Terror Eyes","Leviathan Heart","Leviathan Scale","Shark Tooth","Electric Wing"]
+},
+"Bosses": {
+desc:"Boss collection tracker. Add any missing bosses or special event bosses.",
+items:["The Gorilla King","Bobby","Yeti","Mob Leader","Vice Admiral","Warden","Chief Warden","Swan","Magma Admiral","Fishman Lord","Wysper","Thunder God","Cyborg","Saber Expert","Greybeard","Diamond","Jeremy","Fajita","Don Swan","Smoke Admiral","Cursed Captain","Awakened Ice Admiral","Tide Keeper","Order","Darkbeard","Longma","Soul Reaper","Cake Queen","Dough King","rip_indra","Island Empress","Kilo Admiral","Captain Elephant","Beautiful Pirate","Stone","Hydra Leader","Terrorshark","Leviathan"]
+},
+"Islands": {
+desc:"Island discovery tracker across all three seas.",
+items:["Starter Marine Island","Jungle","Pirate Village","Desert","Frozen Village","Marine Fortress","Skylands","Prison","Colosseum","Magma Village","Underwater City","Fountain City","Kingdom of Rose","Cafe","Green Zone","Graveyard","Snow Mountain","Hot and Cold","Cursed Ship","Ice Castle","Forgotten Island","Dark Arena","Port Town","Hydra Island","Great Tree","Floating Turtle","Castle on the Sea","Haunted Castle","Sea of Treats","Tiki Outpost"]
+},
+"Custom Collection": {
+desc:"A flexible section for titles, gamepasses, quests, events, fish, or anything else you want to track.",
+items:[]
+}
+};
+const STORE="blox_fruits_dex_tracker_v1";
+let saved={};try{saved=JSON.parse(localStorage.getItem(STORE)||"{}")}catch(e){}
+let data=JSON.parse(JSON.stringify(starter));
+for(const [cat,items] of Object.entries(saved.custom||{})){if(data[cat])data[cat].items.push(...items);else data[cat]={desc:"Your custom collection.",items:[...items]};}
+let checks=saved.checks||{},active=Object.keys(data)[0];
+const $=id=>document.getElementById(id);
+function key(cat,item){return cat+"::"+item}
+function save(){localStorage.setItem(STORE,JSON.stringify({checks,custom:Object.fromEntries(Object.entries(data).map(([c,v])=>[c,v.items.filter(x=>!starter[c]?.items.includes(x))]))}));}
+function totals(){let all=Object.entries(data).flatMap(([c,v])=>v.items.map(i=>[c,i]));let done=all.filter(([c,i])=>checks[key(c,i)]).length;return{done,total:all.length}}
+function updateStats(){let t=totals(),p=t.total?Math.round(t.done/t.total*100):0;$("ownedCount").textContent=t.done;$("totalCount").textContent=t.total;$("percent").textContent=p+"%";$("overallBar").style.width=p+"%"}
+function renderNav(){let n=$("nav");n.innerHTML="";for(const [cat,v] of Object.entries(data)){let done=v.items.filter(i=>checks[key(cat,i)]).length;let b=document.createElement("button");b.className=cat===active?"active":"";b.innerHTML=`${cat}<small>${done}/${v.items.length}</small>`;b.onclick=()=>{active=cat;render()};n.appendChild(b)}}
+function renderItems(){let box=$("items"),q=$("search").value.toLowerCase(),f=$("filter").value;box.innerHTML="";let list=data[active].items.filter(i=>i.toLowerCase().includes(q)).filter(i=>f==="all"||(f==="done"&&checks[key(active,i)])||(f==="todo"&&!checks[key(active,i)]));if(!list.length){box.innerHTML='<div class="empty">No items match this filter.</div>';return}for(const item of list){let k=key(active,item),wrap=document.createElement("div");wrap.className="item"+(checks[k]?" done":"");let cb=document.createElement("input");cb.type="checkbox";cb.checked=!!checks[k];cb.id="i"+Math.random().toString(36).slice(2);cb.onchange=()=>{checks[k]=cb.checked;save();render()};let label=document.createElement("label");label.htmlFor=cb.id;label.textContent=item;wrap.append(cb,label);box.appendChild(wrap)}}
+function render(){renderNav();$("categoryTitle").textContent=active;$("categoryDesc").textContent=data[active].desc;let list=data[active].items,done=list.filter(i=>checks[key(active,i)]).length,p=list.length?Math.round(done/list.length*100):0;$("categoryProgress").textContent=`${done} / ${list.length}`;$("categoryBar").style.width=p+"%";renderItems();updateStats()}
+$("search").addEventListener("input",renderItems);$("filter").addEventListener("change",renderItems);
+$("addForm").addEventListener("submit",e=>{e.preventDefault();let v=$("newItem").value.trim();if(!v||data[active].items.some(x=>x.toLowerCase()===v.toLowerCase()))return;data[active].items.push(v);$("newItem").value="";save();render()});
+$("reset").onclick=()=>{if(confirm("Clear every completed checkbox? Your custom items will stay.")){checks={};save();render()}};
+render();
+</script>
+</body></html>
